@@ -1,0 +1,119 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidGameProgress(data) {
+      return data.userId is string && data.userId.size() > 0 && data.userId.size() <= 128 &&
+             data.highestUnlockedChapter is int && data.highestUnlockedChapter >= 1 && data.highestUnlockedChapter <= 20 &&
+             data.currentChapter is int && data.currentChapter >= 1 && data.currentChapter <= 20 &&
+             data.totalDeaths is int && data.totalDeaths >= 0 && data.totalDeaths <= 999999 &&
+             data.completedChapters is list && data.completedChapters.size() <= 20 &&
+             (data.completedChapters.size() == 0 || data.completedChapters[0] is int) &&
+             data.endingUnlocked is bool;
+    }
+
+    function isValidChapterStat(data) {
+      return data.userId is string && data.userId.size() > 0 && data.userId.size() <= 128 &&
+             data.chapterNumber is int && data.chapterNumber >= 1 && data.chapterNumber <= 20 &&
+             data.completed is bool &&
+             data.bestTimeMs is int && data.bestTimeMs >= 0 && data.bestTimeMs <= 36000000 &&
+             data.deaths is int && data.deaths >= 0 && data.deaths <= 99999 &&
+             (!('whisperHeard' in data) || (data.whisperHeard is string && data.whisperHeard.size() <= 500));
+    }
+
+    match /users/{userId}/profile/{docId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(docId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(docId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll([
+                         'userId', 'highestUnlockedChapter', 'currentChapter',
+                         'totalDeaths', 'completedChapters', 'endingUnlocked',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'highestUnlockedChapter', 'currentChapter',
+                         'totalDeaths', 'completedChapters', 'endingUnlocked',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       isValidGameProgress(incoming());
+
+      allow update: if isOwner(userId) &&
+                       isValidId(docId) &&
+                       isValidGameProgress(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'highestUnlockedChapter', 'currentChapter',
+                         'totalDeaths', 'completedChapters', 'endingUnlocked',
+                         'updatedAt'
+                       ]);
+
+      allow delete: if isOwner(userId) && isValidId(docId);
+    }
+
+    match /users/{userId}/chapter_stats/{chapterId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(chapterId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(chapterId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll([
+                         'userId', 'chapterNumber', 'completed',
+                         'bestTimeMs', 'deaths', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'chapterNumber', 'completed',
+                         'bestTimeMs', 'deaths', 'whisperHeard',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       isValidChapterStat(incoming());
+
+      allow update: if isOwner(userId) &&
+                       isValidId(chapterId) &&
+                       isValidChapterStat(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().chapterNumber == existing().chapterNumber &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'completed', 'bestTimeMs', 'deaths', 'whisperHeard', 'updatedAt'
+                       ]);
+
+      allow delete: if isOwner(userId) && isValidId(chapterId);
+    }
+  }
+}

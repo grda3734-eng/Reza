@@ -1,0 +1,115 @@
+{
+  "entities": {
+    "GameProgress": {
+      "title": "GameProgress",
+      "description": "Tracks Reza's overall 20-chapter progression, total deaths, and story completion.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "highestUnlockedChapter": {
+          "type": "integer",
+          "description": "Highest unlocked chapter index (1..20)."
+        },
+        "currentChapter": {
+          "type": "integer",
+          "description": "Last played chapter index (1..20)."
+        },
+        "totalDeaths": {
+          "type": "integer",
+          "description": "Cumulative death count across all chapters."
+        },
+        "completedChapters": {
+          "type": "array",
+          "description": "Bounded list of completed chapter numbers (max 20)."
+        },
+        "endingUnlocked": {
+          "type": "boolean",
+          "description": "Whether Chapter 20 finale has been cleared."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp updated via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "highestUnlockedChapter",
+        "currentChapter",
+        "totalDeaths",
+        "completedChapters",
+        "endingUnlocked",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ChapterStat": {
+      "title": "ChapterStat",
+      "description": "Per-chapter completion stats, best time, deaths, and crow whisper for chapters 1..20.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "chapterNumber": {
+          "type": "integer",
+          "description": "Chapter number from 1 to 20."
+        },
+        "completed": {
+          "type": "boolean",
+          "description": "Whether the chapter has been completed."
+        },
+        "bestTimeMs": {
+          "type": "integer",
+          "description": "Fastest clear duration in milliseconds."
+        },
+        "deaths": {
+          "type": "integer",
+          "description": "Deaths accumulated in this chapter."
+        },
+        "whisperHeard": {
+          "type": "string",
+          "description": "Optional prophetic whisper received from the Wise Crow."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp updated via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "chapterNumber",
+        "completed",
+        "bestTimeMs",
+        "deaths",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/profile/{docId}": {
+      "schema": { "$ref": "#/entities/GameProgress" },
+      "description": "Player's main 20-chapter progression document."
+    },
+    "/users/{userId}/chapter_stats/{chapterId}": {
+      "schema": { "$ref": "#/entities/ChapterStat" },
+      "description": "Per-chapter statistics and crow whispers."
+    }
+  }
+}

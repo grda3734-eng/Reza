@@ -1,0 +1,6 @@
+{
+  "name": "Ashveil",
+  "description": "Atmospheric 2D monochrome silhouette horror puzzle-platformer following Reza across 20 dark chapters.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
